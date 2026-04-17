@@ -1,0 +1,9 @@
+{
+  "extends": "@mariozechner/pi-coding-agent/tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "."
+  },
+  "include": ["*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

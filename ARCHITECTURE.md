@@ -1,398 +1,152 @@
 # Architecture
 
-Deep technical architecture of the pi-las-integration repository.
+MCP contract between Pi and LAS.
 
-## Core Principles
+## The Contract
 
-### 1. Pi as Specialist, Not Competitor
+Pi and LAS communicate via MCP (Model Context Protocol). This is the **only** interface between them.
 
-**Decision**: Use pi's SDK to implement LAS's coding specialist.
+### LAS MCP Tools
 
-**Rationale**:
-- pi's extension system handles specialist coordination
-- pi's session system implements Codex (memory)
-- pi's subagent tool enables Diplomatic Router patterns
-- Reimplementing these would duplicate effort and introduce bugs
+| Tool | Purpose | Input | Output |
+|------|---------|-------|--------|
+| `run_graph` | Launch a graph execution | `graph_name`, `input`, `config` | `result`, `run_id`, `status` |
+| `resume_graph` | Resume a paused graph | `run_id`, `input` | `result`, `status` |
+| `query_status` | Check graph status | `run_id` | `status`, `progress`, `messages` |
+| `ask_response` | Respond to user question | `run_id`, `question_id`, `response` | `acknowledged` |
 
-**Tradeoff**: LAS safety layer becomes a dependency, but this is acceptable because:
-- Safety constraints are structural, not trust-based
-- pi's agentic loop remains in control
-- We can evolve to hybrid integration if needed
+### Pi MCP Client
 
-### 2. Whetstone First
-
-**Decision**: Implement Whetstone Governance before other features.
-
-**Rationale**:
-- Critical for ADHD-bipolar cognitive resilience
-- Self-contained feature with clear scope
-- Demonstrates the pi + LAS integration pattern
-- Blocks other features that need safety governance
-
-### 3. Session as Codex
-
-**Decision**: Store all memory types as session entries.
-
-**Implementation**:
-- Working memory: Recent messages in current session
-- Episodic memory: Historical sessions (file-based)
-- Semantic memory: Extension state + MCP servers
-- Procedural memory: Tool call history + Case Law
-
-**Advantage**: Leverages pi's battle-tested persistence layer.
-
-### 4. MCP as Safety Protocol
-
-**Decision**: Use MCP protocol for pi ↔ LAS communication.
-
-**Rationale**:
-- Standardized protocol for context exchange
-- Built-in error handling and validation
-- Extensible for future specialist coordination
-- Compatible with existing MCP infrastructure
-
-## Component Architecture
-
-### Extension System
-
-```
-Extension Lifecycle:
-┌─────────────────────────────────────────────────────────┐
-│ 1. defineExtension() - Extension definition             │
-│ 2. initialize() - Set up hooks, commands, state         │
-│ 3. Event handlers - session:turn, tool:execute, etc.    │
-│ 4. shutdown() - Cleanup resources                       │
-└─────────────────────────────────────────────────────────┘
-```
-
-**Key Methods**:
-- `initialize({ config, context })` - Setup extension
-- `shutdown({ context })` - Cleanup on exit
-- `on(event, handler)` - Register event handlers
-
-**Available Events**:
-- `session:turn` - New turn in session
-- `tool:execute` - Tool execution hook
-- `session:start` - Session initialization
-- `session:end` - Session cleanup
-
-### Event Flow
-
-```
-┌──────────────┐
-│   pi Agent   │
-└──────┬───────┘
-       │
-       │ session:turn
-       ▼
-┌───────────────────────┐
-│ Whetstone Extension   │
-│  ├─ analyzeResonance  │
-│  ├─ determineLevel()  │
-│  └─ triggerIntervention()
-       │
-       │ UI notification + subagent
-       ▼
-┌───────────────────────┐
-│   User Action         │
-└───────────────────────┘
-```
-
-### Intervention Levels
-
-#### Level 1: Curious Skeptic
-
-**Trigger**: 70% resonance, 3+ turns
-
-**Behavior**:
-- Show notification
-- Suggest alternative perspectives
-- Mild friction
-
-**Subagent**: General contrarian perspective
-
-#### Level 2: Loyal Opposition
-
-**Trigger**: 85% resonance, 5+ turns
-
-**Behavior**:
-- Stronger notification
-- Socratic questioning
-- Plausible alternative approaches
-
-**Subagent**: Loyal opposition specialist
-
-#### Level 3: Internal Mirror
-
-**Trigger**: 95% resonance, 8+ turns
-
-**Behavior**:
-- Critical intervention
-- Deep self-reflection
-- Core premise challenges
-
-**Subagent**: Internal mirror specialist
-
-## Data Flow
-
-### Resonance Analysis
-
-```
-Session Messages
-       │
-       ▼
-┌───────────────────┐
-│ analyzeResonance()│
-│  ├─ getMessages() │
-│  └─ slice(-20)    │
-└────────┬──────────┘
-         │
-         ▼
-┌───────────────────┐
-│ calculateScores() │
-│  └─ similarity()  │
-└────────┬──────────┘
-         │
-         ▼
-┌───────────────────┐
-│  ResonanceMetrics │
-│  ├─ averageScore  │
-│  ├─ consecutive   │
-│  ├─ patterns      │
-│  └─ diversity     │
-└────────┬──────────┘
-         │
-         ▼
-┌───────────────────┐
-│ determineLevel()  │
-│  └─ threshold[]   │
-└────────┬──────────┘
-         │
-         ▼
-┌───────────────────┐
-│ triggerIntervention() │
-│  ├─ showNotification() │
-│  └─ spawnSubagent()    │
-└───────────────────┘
-```
-
-### Tool Execution Hook
-
-```
-Tool Execution
-       │
-       ▼
-┌───────────────────┐
-│ handleToolExecute │
-│  └─ shouldIntervene()│
-└────────┬──────────┘
-         │
-         │ High-risk tool
-         ▼
-┌───────────────────┐
-│ triggerIntervention()│
-│  ├─ Level 1 only  │
-│  └─ Log tool name │
-└───────────────────┘
-```
-
-## State Management
-
-### Extension State
+Pi consumes LAS MCP tools through its MCP extension system:
 
 ```typescript
-interface WhetstoneState {
-  interventionLevel: number      // Current level (0-3)
-  lastInterventionTurn: number   // Turn number
-  resonanceHistory: ResonanceMetrics[]  // History
-}
-```
-
-### Session State (pi)
-
-```typescript
-interface AppState {
-  todos: { [agentId: string]: TodoList }
-  whetstone: WhetstoneState  // Our state
-  // ... other pi state
-}
-```
-
-### Persistence
-
-- **In-memory**: Resonance metrics, intervention state
-- **Session-based**: Message history (via pi's session system)
-- **No file persistence**: Temporary metrics only
-
-## Integration Points
-
-### With pi
-
-| pi Component | Our Integration |
-|-------------|-----------------|
-| Extension System | defineExtension() |
-| Session System | session.getMessages() |
-| Subagent Tool | context.subagent() |
-| UI System | context.ui.showNotification() |
-| MCP Protocol | context.mcp.registerServer() |
-
-### With LAS
-
-| LAS Component | Integration Method |
-|-------------|-------------------|
-| Safety Layer | MCP Gateway (coming) |
-| Specialist Router | MCP Protocol (coming) |
-| Semantic Memory | Session entries (coming) |
-
-## Configuration
-
-### Extension Configuration
-
-```typescript
-const WhetstoneConfigSchema = z.object({
-  enabled: z.boolean().default(true),
-  
-  thresholds: z.object({
-    level1: z.object({
-      resonanceThreshold: z.number().default(0.7),
-      minTurns: z.number().default(3),
-    }),
-    level2: z.object({
-      resonanceThreshold: z.number().default(0.85),
-      minTurns: z.number().default(5),
-    }),
-    level3: z.object({
-      resonanceThreshold: z.number().default(0.95),
-      minTurns: z.number().default(8),
-    }),
-  }),
-  
-  resonance: z.object({
-    contextWindow: z.number().default(20),
-    similarityThreshold: z.number().default(0.75),
-  }),
+// Pi extension code
+const lasResult = await pi.mcp.call('las', 'run_graph', {
+  graph_name: 'code_review',
+  input: { 
+    repo: 'shanevcantwell/pi-las-integration',
+    files: ['src/**/*.ts']
+  },
+  config: { 
+    specialist: 'senior-dev',
+    chain_of_thought: true 
+  }
 })
 ```
 
-### Runtime Configuration
+## No Double Orchestration
+
+This is the critical constraint:
+
+**Good**: Pi hands complete task to LAS
+```
+Pi: "Review this PR for security issues"
+LAS: Runs code_review graph, returns structured findings
+```
+
+**Bad**: Pi tries to orchestrate LAS mid-run
+```
+Pi: "Start code review, let me see what you think"
+LAS: Runs code_review graph partially
+Pi: "Okay now review these specific lines"
+LAS: Runs code_review graph again
+```
+
+If Pi's model finds itself wanting to steer LAS mid-run, that's a signal the task wasn't decomposed correctly at the Pi→LAS boundary.
+
+## ask_user() Propagation
+
+When LAS needs user input, there are three propagation paths:
+
+### Path 1: MCP Elicitation (Primary)
+
+```
+LAS ask_user() → MCP elicitation primitive → Pi UI
+```
+
+This is the recommended path. LAS's `ask_user()` maps to MCP's elicitation primitive, and Pi renders it via its extension_ui_request system.
+
+### Path 2: CLI Mode
+
+```
+LAS ask_user() → CLI prompt → User input
+```
+
+When LAS runs as a standalone CLI tool, it uses its own prompt system.
+
+### Path 3: API/Fire-and-Forget
+
+```
+LAS ask_user() → requires_action response → External handler
+```
+
+When called via API with fire-and-forget, the user question becomes a `requires_action` response that the external caller must handle.
+
+All three paths use the same MCP contract. The difference is only in the client's UI surface.
+
+## Session Annotation
+
+Pi extensions should capture LAS run_ids in session entries:
+
+```typescript
+// In Pi extension
+context.sessionManager.annotate({
+  type: 'las_run',
+  run_id: lasResult.run_id,
+  graph_name: lasResult.graph_name,
+  timestamp: new Date().toISOString()
+})
+```
+
+This enables later inspection via Pi's session tools.
+
+## Configuration
+
+### LAS MCP Server
+
+LAS should expose its MCP interface at a configurable endpoint:
 
 ```json
 {
-  "extensions": {
-    "whetstone-governance": {
-      "enabled": true,
-      "thresholds": {
-        "level1": {
-          "resonanceThreshold": 0.7,
-          "minTurns": 3
-        }
-      },
-      "resonance": {
-        "contextWindow": 20,
-        "similarityThreshold": 0.75
+  "las": {
+    "mcpUrl": "http://localhost:3001/mcp",
+    "timeout": 30000
+  }
+}
+```
+
+### Pi MCP Client
+
+Pi's MCP extension configures LAS as a server:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "las": {
+        "url": "http://localhost:3001/mcp",
+        "tools": ["run_graph", "resume_graph", "query_status", "ask_response"]
       }
     }
   }
 }
 ```
 
-## Performance Considerations
-
-### Resonance Analysis
-
-- **Complexity**: O(n × m) where n = context window, m = message length
-- **Optimization**: Use simple word matching (not embeddings) for v1
-- **Future**: Consider embedding-based similarity for accuracy
-
-### Event Handlers
-
-- **Non-blocking**: All handlers should be async and non-blocking
-- **Debouncing**: Consider debouncing rapid events
-- **Cancellation**: Use AbortController for long-running operations
-
-### Memory Usage
-
-- **Context Window**: 20 messages (configurable)
-- **History Size**: 100 entries (configurable)
-- **Cleanup**: Clear old metrics on session end
-
 ## Error Handling
 
-### Graceful Degradation
+| Error | Pi Response | LAS Response |
+|-------|-------------|--------------|
+| `graph_not_found` | Show error message | Return 404 |
+| `timeout` | Show timeout message | Return 408 |
+| `ask_user` | Show elicitation UI | Return 424 with question |
+| `validation_error` | Show validation message | Return 400 with errors |
 
-```typescript
-try {
-  const metrics = analyzeResonance(session, context)
-} catch (error) {
-  context.log.warn('Whetstone: Resonance analysis failed', { error })
-  // Continue without Whetstone intervention
-  return
-}
-```
+## Extensibility
 
-### Recovery
+This contract is designed to be extensible:
 
-- Log errors for debugging
-- Continue operation without Whetstone if analysis fails
-- No user-facing crashes from Whetstone issues
+- Add new LAS tools → Update MCP tool list
+- Add new Pi UI features → Extend elicitation primitive
+- Add new response formats → Extend tool result schemas
 
-## Testing Strategy
-
-### Unit Tests
-
-- Resonance analysis functions
-- Intervention level determination
-- Similarity calculations
-
-### Integration Tests
-
-- Session turn events
-- Tool execution hooks
-- Subagent spawning
-
-### E2E Tests
-
-- Full Whetstone workflow
-- Multiple intervention levels
-- Extension lifecycle
-
-## Future Architecture
-
-### Phase 2: Deep Task Decomposer
-
-```
-Task → DAG → Recursive Planning → Parallel Execution
-```
-
-### Phase 3: Cathedral Project Tracker
-
-```
-Phase Tracking → Case Law → Strategic Wargaming
-```
-
-### Phase 4: Cognitive Cycle
-
-```
-Async Tasks → Memory Consolidation → Speculative Reasoning
-```
-
-## Appendix: Design Decisions Log
-
-### Why Zod schemas?
-
-- Runtime type checking
-- Validation errors
-- Auto-documentation
-- Schema evolution
-
-### Why session-based state?
-
-- Leverages pi's persistence
-- Automatic cleanup on session end
-- Agent-scoped isolation
-
-### Why MCP for LAS?
-
-- Standardized protocol
-- Built-in error handling
-- Future-proof extensibility
+The MCP protocol handles versioning via tool schemas.

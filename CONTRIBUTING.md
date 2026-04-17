@@ -1,137 +1,97 @@
 # Contributing
 
-Thanks for your interest in contributing to pi-las-integration!
+This repo is intentionally thin: just the MCP contract between Pi and LAS.
+
+## What We're Building
+
+A documentation and examples repo for how Pi talks to LAS over MCP.
+
+## What We're Not Building
+
+- Not a reimplementation of LAS
+- Not a new orchestration layer
+- Not a replacement for any existing project
 
 ## Ground Rules
 
-### 1. Follow the Architecture
+### 1. Stay Narrow
 
-Read `ARCHITECTURE.md` before making significant changes. The architecture reflects
-hard-won lessons about what works for ADHD-bipolar cognitive augmentation.
+If your contribution doesn't directly relate to Pi↔LAS MCP communication, it probably belongs elsewhere.
 
-### 2. Whetstone First
+**Good contributions:**
+- Example Pi extension that calls LAS
+- Documentation of MCP tool schemas
+- Example LAS graph that works well with Pi
+- Error handling patterns for Pi→LAS calls
 
-Phase 1 (Whetstone Governance) has priority. If you're unsure where to contribute,
-work on Whetstone features.
+**Bad contributions:**
+- Whetstone Governance (that's a Codex app)
+- Deep Task Decomposer (that's a LAS graph pattern)
+- Cathedral Project Tracker (that's a Cathedral concern)
+- New orchestration logic (double orchestration is forbidden)
 
-### 3. Test-First Development
+### 2. Follow the Contract
 
-- Write tests that fail before implementing features
-- Run `npm test` before committing
-- Update tests when functionality changes
+Every example must respect the MCP contract:
 
-### 4. Documentation
+- Pi calls LAS via MCP tools
+- LAS returns results, not intermediate plans
+- User questions flow through elicitation primitive
 
-- Update docs when adding features
-- Keep examples up to date
-- Document breaking changes clearly
+### 3. No Double Orchestration
 
-## Development Workflow
+If an example shows Pi orchestrating LAS mid-run, it's wrong.
 
-### 1. Open an Issue
+**Test**: Can the example be rewritten as "Pi hands complete task → LAS returns result"? If not, it's double orchestration.
 
-Before working on significant changes:
+## Development
 
-```bash
-# Describe the problem and your approach
-gh issue create \
-  --title "FEATURE-XXX: Brief description" \
-  --body "## Summary\n\n## Approach\n\n## Testing"
-```
+### Running Examples
 
-### 2. Create a Branch
-
-```bash
-git checkout -b feature/your-feature-name
-```
-
-### 3. Make Changes
-
-Follow existing patterns:
-- Use Zod schemas for configuration
-- Implement initialize/shutdown lifecycle
-- Use context.event for hooks
-- Log with context.log
-
-### 4. Test
+Examples should be self-contained and runnable:
 
 ```bash
-# Run tests
-npm test
-
-# Run linter
-npm run lint
+# Example: pi-calls-las-basic
+cd examples/pi-calls-las-basic
+npm install
+npm start
 ```
 
-### 5. Commit
+### Adding Examples
 
-```bash
-git add .
-git commit -m "feat(whetstone): implement intervention trigger"
-```
+1. Create a new directory in `examples/`
+2. Add `README.md` explaining the pattern
+3. Add working code that demonstrates the contract
+4. Document what makes this a "good" example (respects contract)
+5. Document what would make it a "bad" example (violates contract)
 
-### 6. Push and PR
+### Updating Documentation
 
-```bash
-git push origin feature/your-feature-name
-
-# Then open PR on GitHub
-gh pr create \
-  --title "feat(whetstone): implement intervention trigger" \
-  --body "Closes #issue-number"
-```
+- `README.md` - High-level overview
+- `ARCHITECTURE.md` - MCP contract details
+- `ROADMAP.md` - What's next (after this thin repo)
 
 ## Pull Request Checklist
 
-- [ ] Tests pass
-- [ ] Lint passes
-- [ ] Documentation updated
-- [ ] Example code updated (if applicable)
-- [ ] Changelog entry added (for user-facing changes)
+- [ ] Example demonstrates Pi→LAS call only
+- [ ] No double orchestration
+- [ ] README explains the pattern
+- [ ] Code is runnable and tested
+- [ ] Documentation is updated
 
-## Code Style
+## When in Doubt
 
-### TypeScript
+Ask: "Does this directly relate to Pi↔LAS MCP communication?"
 
-- Use strict mode
-- Prefer interfaces over types (except for unions)
-- Use Zod for runtime validation
-- Export types for public API
+If yes → Go ahead
+If no → Find the right home elsewhere
 
-### Naming
+## Quick Links
 
-- Extensions: `kebab-case` (e.g., `whetstone-governance`)
-- Functions/variables: `camelCase`
-- Types/Interfaces: `PascalCase`
-- Constants: `UPPER_SNAKE_CASE`
-
-### Error Handling
-
-```typescript
-try {
-  await doSomething()
-} catch (error) {
-  context.log.error('Component: Error message', { error })
-  return fallbackValue
-}
-```
-
-## Questions?
-
-- Open an issue for discussion
-- Check existing issues for similar questions
-- Review PR history for patterns
-
-## Recognition
-
-Contributors will be acknowledged in:
-- `CONTRIBUTORS.md` (coming soon)
-- Release notes
-- Documentation credits
+- Pi docs: https://github.com/mariozechner/pi-coding-agent
+- LAS docs: https://github.com/shanevcantwell/langgraph-agentic-scaffold
+- MCP spec: https://modelcontextprotocol.io
 
 ---
 
-**Remember**: We're building cognitive resilience tools for ADHD-bipolar individuals.
-Your contributions help people think better, feel safer, and create more freely.
-
-Thank you for helping build the Cathedral! 🏰
+Keep it thin. Keep it focused. That's the goal.
